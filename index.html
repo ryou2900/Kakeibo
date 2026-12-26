@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
@@ -324,6 +324,10 @@
 
   ::selection{ background:var(--vermillion-soft); }
   @media (prefers-reduced-motion: reduce){ *{ animation:none !important; transition:none !important;} }
+  /* 拡大の防止 */
+  html,body{ touch-action:pan-x pan-y; }
+  input, textarea, select{ font-size:16px !important; }
+  #amount-input{ font-size:38px !important; }
 </style>
 </head>
 <body>
@@ -409,6 +413,7 @@
       <button data-gtype="expense" class="active" data-active-color="expense">支出</button>
       <button data-gtype="income" data-active-color="income">収入</button>
       <button data-gtype="savings">貯金額</button>
+      <button data-gtype="year">年間</button>
     </div>
     <div id="graph-body"></div>
 
@@ -504,6 +509,30 @@
     <p class="about-note">このアプリのデータはこの端末のブラウザ内にのみ保存されます（サーバーには送信されません）。ブラウザのデータ消去で失われる場合があるため、こまめにCSVで保存することをおすすめします。</p>
   </main>
 
+  <!-- 資産 -->
+  <main class="view" id="view-assets">
+    <div class="card"><div class="field"><label>対象の月</label><input type="month" id="as-month" style="border:none;font-size:17px;background:transparent;"></div></div>
+    <div id="as-summary"></div>
+    <div class="section-title">口座・財布の残高</div>
+    <div class="card" style="padding:14px;">
+      <div id="as-cash"></div>
+      <button class="btn-secondary" id="as-add">＋ 口座を追加</button><div style="height:8px;"></div>
+      <button class="btn-primary" id="as-save">残高を保存</button>
+    </div>
+    <div class="section-title">楽天証券のCSV読み込み</div>
+    <div class="card" style="padding:14px;">
+      <label class="btn-secondary file-btn">保有商品一覧のCSVを選ぶ<input type="file" id="as-file" accept=".csv"></label>
+      <p class="about-note">上の「対象の月」に登録します（同じ月は上書き）。</p>
+    </div>
+    <div id="as-holdings"></div>
+    <div class="section-title">Excelの過去データを貼り付け</div>
+    <div class="card" style="padding:14px;">
+      <textarea id="as-paste" rows="4" style="width:100%;" placeholder="2026-01,銀行A,500000&#10;2026-01,楽天証券,1200000"></textarea>
+      <button class="btn-secondary" id="as-paste-btn">まとめて登録</button><div style="height:8px;"></div>
+      <button class="btn-secondary" id="as-backup">資産データを書き出す</button>
+    </div>
+  </main>
+
   <nav id="tabbar">
     <button data-tab="input" class="active">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>
@@ -516,6 +545,10 @@
     <button data-tab="graph">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 019 9h-9V3z"/></svg>
       グラフ
+    </button>
+    <button data-tab="assets">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/></svg>
+      資産
     </button>
     <button data-tab="settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9c.4.5 1 .8 1.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
@@ -658,7 +691,7 @@
 
   /* ---------------- tabs ---------------- */
   var subheads = {
-    input:'今日の出入りを記録する', calendar:'月ごとの記録をふりかえる',
+    input:'今日の出入りを記録する', assets:'資産の推移をふりかえる', calendar:'月ごとの記録をふりかえる',
     graph:'カテゴリー別の内訳を見る', settings:'カテゴリーとデータの管理'
   };
   function renderTargetInputs(){
@@ -674,6 +707,7 @@
     document.querySelectorAll('#tabbar button').forEach(function(b){ b.classList.toggle('active', b.dataset.tab===tab); });
     document.getElementById('subhead').textContent = subheads[tab] || '';
     if(tab==='calendar') renderCalendar();
+    if(tab==='assets') renderAssets();
     if(tab==='graph') renderGraphAll();
     if(tab==='settings'){ renderSettingsCats(); renderTargetInputs(); refreshAddCatColorDefaults(); document.getElementById('furusato-dependents').value = loadFurusatoDependents(); }
   }
@@ -959,11 +993,61 @@
     return {limit:limit, juminShotokuwari:Math.round(juminShotokuwari)};
   }
 
+  /* ---------------- 年間ふりかえり ---------------- */
+  function yearData(y){
+    var d={inc:0,exp:0,months:[],cats:{}};
+    for(var i=0;i<12;i++) d.months.push({inc:0,exp:0});
+    transactions.forEach(function(t){
+      if(Number(t.date.slice(0,4))!==y) return;
+      var m=d.months[Number(t.date.slice(5,7))-1];
+      if(t.type==='income'){ m.inc+=t.amount; d.inc+=t.amount; }
+      else{ m.exp+=t.amount; d.exp+=t.amount; d.cats[t.categoryId]=(d.cats[t.categoryId]||0)+t.amount; }
+    });
+    return d;
+  }
+  function renderYear(y, body){
+    var d=yearData(y), last=yearData(y-1), net=d.inc-d.exp;
+    function cell(c,l,v){ return '<div class="summary-cell '+c+'"><div class="l">'+l+'</div><div class="v">'+v+'</div></div>'; }
+    function diff(a,b){ return b? '前年比 '+(a>=b?'+':'')+yen(a-b) : '前年の記録なし'; }
+    var max=1; d.months.forEach(function(m){ max=Math.max(max,m.inc,m.exp); });
+    var bars=d.months.map(function(m,i){
+      function bar(v,c){ return '<div style="width:45%;height:'+(v/max*100)+'%;background:var('+c+');border-radius:2px 2px 0 0;"></div>'; }
+      return '<div style="flex:1;text-align:center;"><div style="height:130px;display:flex;align-items:flex-end;justify-content:center;gap:1px;">'+bar(m.inc,'--indigo')+bar(m.exp,'--vermillion')+'</div><div style="font-size:10px;">'+(i+1)+'</div></div>';
+    }).join('');
+    var rows=d.months.map(function(m,i){
+      var b=m.inc-m.exp;
+      return (m.inc||m.exp)?'<div class="legend-row"><span class="legend-name">'+(i+1)+'月</span><span class="legend-amt" style="width:auto;color:var('+(b<0?'--vermillion':'--indigo')+');">'+(b>0?'+':'')+yen(b)+'</span></div>':'';
+    }).join('');
+    var cats=Object.keys(d.cats).sort(function(a,b){return d.cats[b]-d.cats[a];}).map(function(id){
+      var c=catById('expense',id), v=d.cats[id], r=v/d.exp*100;
+      return '<div style="padding:8px 0;"><div style="display:flex;justify-content:space-between;font-size:13px;"><span>'+escapeHTML(c.name)+'（'+Math.round(r)+'%）</span><b>'+yen(v)+'</b></div><div style="height:8px;width:'+r+'%;background:'+c.color+';border-radius:4px;"></div><div class="bal-amt">'+diff(v,last.cats[id]||0)+'</div></div>';
+    }).join('');
+    body.innerHTML=
+      '<div class="summary-row">'+cell('inc','収入',yen(d.inc))+cell('exp','支出',yen(d.exp))+'</div>'+
+      '<div class="summary-row">'+cell('','収支',yen(net))+cell('','貯蓄率',d.inc?Math.round(net/d.inc*100)+'%':'―')+'</div>'+
+      '<p class="bal-amt">収入：'+diff(d.inc,last.inc)+'<br>支出：'+diff(d.exp,last.exp)+'</p>'+
+      '<div class="section-title">月ごとの収入（緑）と支出（赤）</div><div class="card" style="display:flex;padding:10px 6px;">'+bars+'</div>'+
+      '<div class="section-title">支出の内訳（多い順）</div><div class="card" style="padding:6px 12px;">'+(cats||'<p class="empty-note">記録がありません。</p>')+'</div>'+
+      '<div class="section-title">月ごとの収支</div><div class="card" style="padding:0 12px;">'+(rows||'<p class="empty-note">記録がありません。</p>')+'</div>';
+  }
+
   /* ---------------- graph view ---------------- */
   function renderGraph(){
     document.getElementById('graph-month-label').textContent = monthLabel(graphMonth);
     var y = graphMonth.getFullYear(), m = graphMonth.getMonth();
     var body = document.getElementById('graph-body');
+    // 年間表示では月単位のバランス欄を隠す
+    ['.bal-legend','#balance-list'].forEach(function(q){
+      var el=document.querySelector('#view-graph '+q), hide=graphType==='year';
+      el.style.display=hide?'none':''; 
+      if(q==='.bal-legend') el.previousElementSibling.style.display=hide?'none':'';
+    });
+
+    if(graphType==='year'){
+      document.getElementById('graph-month-label').textContent = y+'年';
+      renderYear(y, body);
+      return;
+    }
 
     if(graphType==='savings'){
       var net = 0;
@@ -1321,6 +1405,104 @@
     reader.readAsText(file, 'utf-8');
   }
 
+  /* ---------------- assets ---------------- */
+  var LS_AS='tsuzuru_assets';
+  var assets=loadJSON(LS_AS,{});
+  var asEl=function(id){return document.getElementById(id);};
+  function snap(m){ return assets[m] || (assets[m]={cash:{},holdings:[]}); }
+  function total(a){ return Object.keys(a.cash).reduce(function(s,k){return s+a.cash[k];},0)+a.holdings.reduce(function(s,h){return s+h.value;},0); }
+  function num(v){ return Number(String(v).replace(/[^0-9.\-]/g,''))||0; }
+  function signed(n){ return (n>0?'+':'')+yen(n); }
+  function line(l,r){ return '<div class="legend-row"><span class="legend-name">'+l+'</span><span style="font-weight:700;text-align:right;">'+r+'</span></div>'; }
+  function cashRow(name,val){
+    return '<div class="as-row" style="display:flex;gap:6px;margin-bottom:8px;"><input class="as-n" style="flex:1;min-width:0;" placeholder="口座名" value="'+escapeHTML(name)+'"><input class="as-v" style="width:120px;text-align:right;" inputmode="numeric" placeholder="円" value="'+val+'"></div>';
+  }
+  function renderAssets(){
+    var m=asEl('as-month').value; if(!m) return;
+    var months=Object.keys(assets).sort();
+    var before=months.filter(function(k){return k<m;});
+    var prev=before[before.length-1];
+    var cur=assets[m];
+    var src=cur && Object.keys(cur.cash).length ? cur.cash : null;
+    var names=src || (prev?assets[prev].cash:{'財布':'','銀行':''});
+    asEl('as-cash').innerHTML=Object.keys(names).map(function(k){return cashRow(k, src?src[k]:'');}).join('');
+
+    var html='';
+    if(cur){
+      html+=line('総資産（'+m+'）',yen(total(cur)));
+      if(prev) html+=line(prev+'から',signed(total(cur)-total(assets[prev])));
+      var from=(Number(m.slice(0,4))-1)+m.slice(4);
+      var base=months.filter(function(k){return k>=from && k<m;})[0];
+      if(base){
+        var diff=total(cur)-total(assets[base]);
+        var saved=transactions.reduce(function(s,t){var k=t.date.slice(0,7); return (k>base&&k<=m)? s+(t.type==='income'?t.amount:-t.amount) : s;},0);
+        html+=line(base+'からの増減',signed(diff))+line('　うち家計の収支',signed(saved))+line('　その他（運用損益など）',signed(diff-saved));
+      }
+    }
+    var recent=months.filter(function(k){return k<=m;}).slice(-12);
+    var max=Math.max.apply(null,recent.map(function(k){return total(assets[k]);}).concat(1));
+    html+=recent.map(function(k){var v=total(assets[k]); return '<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin:4px 0;"><span style="width:48px;">'+k+'</span><span style="flex:1;"><span style="display:block;height:10px;background:var(--indigo);width:'+Math.max(0,v/max*100)+'%;"></span></span><span style="width:80px;text-align:right;">'+yen(v)+'</span></div>';}).join('');
+    asEl('as-summary').innerHTML=html?'<div class="card" style="padding:12px;margin-top:12px;">'+html+'</div>':'<p class="empty-note">残高を保存するか、CSVを読み込んでください。</p>';
+
+    var old={}; if(prev) assets[prev].holdings.forEach(function(h){old[h.name]=h.value;});
+    var hs=cur?cur.holdings.slice().sort(function(a,b){return b.value-a.value;}):[];
+    asEl('as-holdings').innerHTML=hs.length?'<div class="section-title">銘柄別（評価額・評価損益・前回比）</div><div class="card" style="padding:4px 12px;">'+hs.map(function(h){
+      return line(escapeHTML(h.name), yen(h.value)+'<br><small>損益 '+signed(h.profit)+(old[h.name]!==undefined?' ／ 前回比 '+signed(h.value-old[h.name]):'')+'</small>');
+    }).join('')+'</div>':'';
+  }
+  function saveAssets(){ saveJSON(LS_AS,assets); renderAssets(); showToast(); }
+  asEl('as-month').value=todayISO().slice(0,7);
+  asEl('as-month').addEventListener('change',renderAssets);
+  asEl('as-add').addEventListener('click',function(){ asEl('as-cash').insertAdjacentHTML('beforeend',cashRow('','')); });
+  asEl('as-save').addEventListener('click',function(){
+    var cash={};
+    document.querySelectorAll('.as-row').forEach(function(r){
+      var n=r.querySelector('.as-n').value.trim(), v=r.querySelector('.as-v').value;
+      if(n&&v!=='') cash[n]=num(v);
+    });
+    snap(asEl('as-month').value).cash=cash; saveAssets();
+  });
+  asEl('as-file').addEventListener('change',function(){
+    var f=this.files[0]; this.value=''; if(!f) return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      var text;
+      try{ text=new TextDecoder('utf-8',{fatal:true}).decode(rd.result); }
+      catch(e){ text=new TextDecoder('shift_jis').decode(rd.result); }
+      var col=null, map={};
+      text.split(/\r?\n/).some(function(l){
+        var c=splitCSVLine(l);
+        if(!col){
+          var find=function(p){return c.findIndex(function(x){return x.indexOf(p)===0;});};
+          var h={name:c.indexOf('銘柄'), value:find('時価評価額[円]'), profit:find('評価損益[円]')};
+          if(h.name>=0&&h.value>=0) col=h;
+          return false;
+        }
+        if(c.length<=col.value) return true; // 明細の終わり
+        var n=c[col.name].trim(); if(!n) return false;
+        var x=map[n]||(map[n]={name:n,value:0,profit:0});
+        x.value+=num(c[col.value]); x.profit+=num(c[col.profit]||0);
+        return false;
+      });
+      var list=Object.keys(map).map(function(k){return map[k];});
+      if(!list.length){ alert('銘柄を読み取れませんでした。CSVの見出し行を確認してください。'); return; }
+      snap(asEl('as-month').value).holdings=list; saveAssets();
+    };
+    rd.readAsArrayBuffer(f);
+  });
+  asEl('as-paste-btn').addEventListener('click',function(){
+    var ok=0, ng=0;
+    asEl('as-paste').value.split('\n').forEach(function(l){
+      if(!l.trim()) return;
+      var c=l.indexOf('\t')>=0?l.split('\t'):splitCSVLine(l);
+      var d=String(c[0]).trim().match(/^(\d{4})[-\/年](\d{1,2})/);
+      if(!d||c.length<3||!c[1].trim()){ ng++; return; }
+      snap(d[1]+'-'+pad(Number(d[2]))).cash[c[1].trim()]=num(c.slice(2).join('')); ok++;
+    });
+    saveAssets(); alert(ok+'件登録、'+ng+'件は読み込めませんでした。');
+  });
+  asEl('as-backup').addEventListener('click',function(){ downloadFile('assets_backup.json',JSON.stringify(assets),'application/json'); });
+
   /* ---------------- events ---------------- */
   document.getElementById('tabbar').addEventListener('click', function(e){
     var btn = e.target.closest('button[data-tab]');
@@ -1368,8 +1550,8 @@
     document.querySelectorAll('#graph-toggle button').forEach(function(b){ b.classList.toggle('active', b===btn); });
     renderGraph();
   });
-  document.querySelector('[data-graph-nav="-1"]').addEventListener('click', function(){ graphMonth = addMonths(graphMonth,-1); renderGraphAll(); });
-  document.querySelector('[data-graph-nav="1"]').addEventListener('click', function(){ graphMonth = addMonths(graphMonth,1); renderGraphAll(); });
+  document.querySelector('[data-graph-nav="-1"]').addEventListener('click', function(){ graphMonth = addMonths(graphMonth,(graphType==='year'?12:1)*-1); renderGraphAll(); });
+  document.querySelector('[data-graph-nav="1"]').addEventListener('click', function(){ graphMonth = addMonths(graphMonth,(graphType==='year'?12:1)*1); renderGraphAll(); });
 
   ['target-living','target-discretionary','target-savings'].forEach(function(id){
     var input = document.getElementById(id);
@@ -1430,7 +1612,7 @@
   document.getElementById('reset-all-btn').addEventListener('click', function(){
     if(confirm('全ての記録とカテゴリー設定を削除します。この操作は取り消せません。よろしいですか？')){
       transactions = []; categories = JSON.parse(JSON.stringify(defaultCategories));
-      persistTx(); persistCat();
+      persistTx(); persistCat(); assets={}; saveJSON(LS_AS,assets);
       selected = {expense:null, income:null};
       renderInputChips(); renderSettingsCats(); renderCalendar(); renderGraph();
       alert('データを削除しました。');
@@ -1459,6 +1641,13 @@
     addCategory('income', nameInput.value, color);
     nameInput.value='';
   });
+
+  /* ---------------- 拡大の防止 ---------------- */
+  ['gesturestart','gesturechange','dblclick'].forEach(function(n){
+    document.addEventListener(n,function(e){ e.preventDefault(); },{passive:false});
+  });
+  document.addEventListener('touchmove',function(e){ if(e.touches.length>1) e.preventDefault(); },{passive:false});
+  document.addEventListener('wheel',function(e){ if(e.ctrlKey) e.preventDefault(); },{passive:false});
 
   /* ---------------- init ---------------- */
   document.getElementById('date-input').value = todayISO();
