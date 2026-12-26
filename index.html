@@ -328,6 +328,13 @@
   html,body{ touch-action:pan-x pan-y; }
   input, textarea, select{ font-size:16px !important; }
   #amount-input{ font-size:38px !important; }
+  /* 貯金額タブをコンパクトに */
+  .savings-card{ padding:12px 14px; }
+  .savings-card + .savings-card{ margin-top:8px !important; }
+  .savings-card .v{ font-size:24px; margin-top:2px; }
+  .savings-card .n{ font-size:10.5px; margin-top:4px; line-height:1.4; }
+  .subhead, .brand span{ display:none; }
+  header.topbar .brand{ padding-bottom:12px; }
 </style>
 </head>
 <body>
@@ -419,9 +426,9 @@
 
     <div class="section-title">生活費・自由費・貯蓄のバランス</div>
     <div class="bal-legend">
-      <span style="--lg-color:#6C7A96;">生活費(食費/日用品/交通費/治療費/税金/仕事)</span>
-      <span style="--lg-color:#B4922E;">自由費(交際費/趣味/嗜好品/ファッション/その他)</span>
-      <span style="--lg-color:#2E7D5B;">貯蓄・投資(収入−支出)</span>
+      <span style="--lg-color:#6C7A96;">生活費</span>
+      <span style="--lg-color:#B4922E;">自由費</span>
+      <span style="--lg-color:#2E7D5B;">貯蓄・投資</span>
     </div>
     <div id="balance-list"></div>
   </main>
@@ -435,7 +442,7 @@
         <div><input type="text" id="furusato-dependents" class="target-pct-input" inputmode="numeric" style="width:40px;"><span style="font-size:14px;color:var(--ink-soft);">人</span></div>
       </div>
     </div>
-    <p class="about-note">配偶者控除・扶養控除の対象となる人数(16歳以上の扶養親族。配偶者を含む)を入力してください。「貯金額」タブで、その年の給与・賞与の合計額をもとにした、ふるさと納税の上限額(概算)の計算に使われます。給与所得のみを前提にした簡易計算のため、あくまで目安です。社会保険料の個別状況や医療費控除・iDeCoなど他の控除は考慮していません。正確な金額は住民税決定通知書、または自治体・税理士にご確認ください。</p>
+    
 
     <div class="section-title">生活費・自由費・貯蓄の目標割合</div>
     <div class="card">
@@ -452,7 +459,7 @@
         <div><input type="text" id="target-savings" class="target-pct-input" inputmode="numeric"><span style="font-size:14px;color:var(--ink-soft);">%</span></div>
       </div>
     </div>
-    <p class="about-note">収入に対する割合の目標です。実際の割合がこの数値より高くなった月は、グラフ内で強調表示されます(生活費・自由費は使いすぎのサインとして朱色に、貯蓄・投資は目標達成のサインとして藍色で強調します)。</p>
+    
 
     <div class="section-title">CSVエクスポート</div>
     <div class="card" style="padding:14px;">
@@ -484,18 +491,14 @@
 
     <div class="section-title">過去データの一括インポート</div>
     <div class="card" style="padding:14px;">
-      <p class="about-note" style="margin-top:0;">1行につき1件、次の形式で貼り付けてください。<br>
-      <b>日付,支出or収入,カテゴリー名,品目(内容),お店(支払元),金額</b><br>
-      支出の例:2026-08-05,支出,食費,パン,スーパー,1200<br>
-      収入の例:2026-08-17,収入,利息,利息,十六銀行,1595<br>
-      存在しないカテゴリー名は自動で追加されます。</p>
+      <p class="about-note" style="margin-top:0;">日付,支出or収入,カテゴリー,品目,お店,金額</p>
       <textarea id="bulk-import-text" rows="6" style="width:100%; border:1px solid var(--line); border-radius:8px; padding:10px; font-size:13px; font-family:'Zen Kaku Gothic New',sans-serif; resize:vertical;" placeholder="2026-08-05,支出,食費,パン,スーパー,1200&#10;2026-08-17,収入,利息,利息,十六銀行,1595"></textarea>
       <div style="height:10px;"></div>
       <button class="btn-secondary" id="bulk-import-btn">この内容をまとめて登録する</button>
       <div id="bulk-import-result" class="about-note" style="margin-top:8px;"></div>
 
       <div style="height:18px; border-top:1px solid var(--line); margin-top:4px;"></div>
-      <p class="about-note">このアプリで出力したCSVファイル(または同じ形式のCSVファイル)を、そのまま読み込んで登録することもできます。</p>
+      
       <label class="btn-secondary file-btn" for="csv-import-input">CSVファイルを読み込んで登録する</label>
       <input type="file" id="csv-import-input" accept=".csv,text/csv">
       <div id="csv-import-result" class="about-note" style="margin-top:8px;"></div>
@@ -506,7 +509,7 @@
       <button class="btn-danger" id="reset-all-btn">全データを削除する</button>
     </div>
 
-    <p class="about-note">このアプリのデータはこの端末のブラウザ内にのみ保存されます（サーバーには送信されません）。ブラウザのデータ消去で失われる場合があるため、こまめにCSVで保存することをおすすめします。</p>
+    <p class="about-note">データはこの端末内のみに保存。定期的にCSV保存を。</p>
   </main>
 
   <!-- 資産 -->
@@ -522,7 +525,7 @@
     <div class="section-title">楽天証券のCSV読み込み</div>
     <div class="card" style="padding:14px;">
       <label class="btn-secondary file-btn">保有商品一覧のCSVを選ぶ<input type="file" id="as-file" accept=".csv"></label>
-      <p class="about-note">上の「対象の月」に登録します（同じ月は上書き）。</p>
+      
     </div>
     <div id="as-holdings"></div>
     <div class="section-title">Excelの過去データを貼り付け</div>
@@ -1036,9 +1039,9 @@
     document.getElementById('graph-month-label').textContent = monthLabel(graphMonth);
     var y = graphMonth.getFullYear(), m = graphMonth.getMonth();
     var body = document.getElementById('graph-body');
-    // 年間表示では月単位のバランス欄を隠す
+    // バランス欄は貯金額タブだけに表示
     ['.bal-legend','#balance-list'].forEach(function(q){
-      var el=document.querySelector('#view-graph '+q), hide=graphType==='year';
+      var el=document.querySelector('#view-graph '+q), hide=graphType!=='savings';
       el.style.display=hide?'none':''; 
       if(q==='.bal-legend') el.previousElementSibling.style.display=hide?'none':'';
     });
@@ -1071,17 +1074,14 @@
       body.innerHTML = '<div class="card savings-card">'+
         '<div class="t">'+monthLabel(graphMonth)+' 末時点の貯金額</div>'+
         '<div class="v '+(net<0?'neg':'pos')+'">'+yen(net)+'</div>'+
-        '<div class="n">すべての収入からすべての支出を差し引いた、この月の末までの累計です。</div>'+
       '</div>'+
       '<div class="card savings-card" style="margin-top:14px;">'+
         '<div class="t">'+y+'年の総支給(給与+賞与)</div>'+
         '<div class="v pos">'+yen(grossPay)+'</div>'+
-        '<div class="n">'+(isCurrentYear ? 'この年はまだ記録の途中です。年内の記録が増えるほど金額は変わります。' : y+'年の給与・賞与の記録をすべて合計した金額(額面ベースの年収)です。')+'</div>'+
       '</div>'+
       '<div class="card savings-card" style="margin-top:14px;">'+
         '<div class="t">ふるさと納税 上限額(概算)</div>'+
         '<div class="v pos">'+yen(furusato.limit)+'</div>'+
-        '<div class="n">上記の総支給額と、設定タブの扶養人数('+loadFurusatoDependents()+'人)をもとにした概算です。給与所得のみを前提とした簡易計算のため、あくまで目安としてご利用ください。'+(isCurrentYear?' 年の途中の金額をもとにしているため、年末に近づくほど精度が上がります。':'')+' 正確な金額は住民税決定通知書、または自治体・税理士にご確認ください。</div>'+
       '</div>';
       return;
     }
