@@ -335,6 +335,8 @@
   .savings-card .n{ font-size:10.5px; margin-top:4px; line-height:1.4; }
   .subhead, .brand span{ display:none; }
   header.topbar .brand{ padding-bottom:12px; }
+  .field input[type=text], .field input[type=date]{ font-size:17px !important; }
+  #graph-body{ padding-top:16px; }
 </style>
 </head>
 <body>
@@ -1025,7 +1027,13 @@
       var c=catById('expense',id), v=d.cats[id], r=v/d.exp*100;
       return '<div style="padding:8px 0;"><div style="display:flex;justify-content:space-between;font-size:13px;"><span>'+escapeHTML(c.name)+'（'+Math.round(r)+'%）</span><b>'+yen(v)+'</b></div><div style="height:8px;width:'+r+'%;background:'+c.color+';border-radius:4px;"></div><div class="bal-amt">'+diff(v,last.cats[id]||0)+'</div></div>';
     }).join('');
+    var gross=0;
+    transactions.forEach(function(t){
+      if(t.type==='income' && Number(t.date.slice(0,4))===y && (t.categoryId==='salary'||t.categoryId==='bonus')) gross+=t.amount;
+    });
+    var furusato=calcFurusatoLimit(gross, loadFurusatoDependents());
     body.innerHTML=
+      '<div class="summary-row">'+cell('inc','総支給（給与+賞与）',yen(gross))+cell('','ふるさと納税上限（概算）',yen(furusato.limit))+'</div>'+
       '<div class="summary-row">'+cell('inc','収入',yen(d.inc))+cell('exp','支出',yen(d.exp))+'</div>'+
       '<div class="summary-row">'+cell('','収支',yen(net))+cell('','貯蓄率',d.inc?Math.round(net/d.inc*100)+'%':'―')+'</div>'+
       '<p class="bal-amt">収入：'+diff(d.inc,last.inc)+'<br>支出：'+diff(d.exp,last.exp)+'</p>'+
@@ -1059,29 +1067,9 @@
         if(ty<y || (ty===y && tm<=m)){ net += t.type==='income' ? t.amount : -t.amount; }
       });
 
-      // その年(y年)の給与+賞与の合計 = 総支給(年収)
-      var grossPay = 0;
-      transactions.forEach(function(t){
-        if(t.type==='income' && Number(t.date.slice(0,4))===y &&
-           (t.categoryId==='salary' || t.categoryId==='bonus')){
-          grossPay += t.amount;
-        }
-      });
-      var isCurrentYear = (y === new Date().getFullYear());
-
-      var furusato = calcFurusatoLimit(grossPay, loadFurusatoDependents());
-
       body.innerHTML = '<div class="card savings-card">'+
         '<div class="t">'+monthLabel(graphMonth)+' 末時点の貯金額</div>'+
         '<div class="v '+(net<0?'neg':'pos')+'">'+yen(net)+'</div>'+
-      '</div>'+
-      '<div class="card savings-card" style="margin-top:14px;">'+
-        '<div class="t">'+y+'年の総支給(給与+賞与)</div>'+
-        '<div class="v pos">'+yen(grossPay)+'</div>'+
-      '</div>'+
-      '<div class="card savings-card" style="margin-top:14px;">'+
-        '<div class="t">ふるさと納税 上限額(概算)</div>'+
-        '<div class="v pos">'+yen(furusato.limit)+'</div>'+
       '</div>';
       return;
     }
@@ -1514,8 +1502,8 @@
     if(!btn) return;
     currentType = btn.dataset.type;
     document.querySelectorAll('#type-toggle button').forEach(function(b){ b.classList.toggle('active', b===btn); });
-    document.getElementById('expense-chips').style.display = currentType==='expense' ? 'flex':'none';
-    document.getElementById('income-chips').style.display = currentType==='income' ? 'flex':'none';
+    document.getElementById('expense-chips').style.display = currentType==='expense' ? '':'none';
+    document.getElementById('income-chips').style.display = currentType==='income' ? '':'none';
     document.getElementById('expense-memo-fields').style.display = currentType==='expense' ? 'block':'none';
     document.getElementById('income-memo-fields').style.display = currentType==='income' ? 'block':'none';
     document.getElementById('save-btn').className = 'btn-primary ' + currentType;
