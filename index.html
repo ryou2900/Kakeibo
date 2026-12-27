@@ -337,6 +337,10 @@
   header.topbar .brand{ padding-bottom:12px; }
   .field input[type=text], .field input[type=date]{ font-size:17px !important; }
   #graph-body{ padding-top:16px; }
+  /* 設定の入力欄：1行でコンパクトに */
+  #view-settings .field{ display:flex; flex-direction:row; align-items:center; justify-content:space-between; padding:7px 14px; }
+  #view-settings .field label{ margin:0; font-size:13.5px; color:var(--ink); letter-spacing:0; }
+  #view-settings .target-pct-input{ width:56px !important; font-size:16px !important; padding:4px 8px; margin-right:6px; border:1px solid var(--line); border-radius:8px; background:var(--paper); text-align:right; }
 </style>
 </head>
 <body>
