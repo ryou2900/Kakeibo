@@ -522,6 +522,8 @@
   <main class="view" id="view-assets">
     <div class="card"><div class="field"><label>対象の月</label><input type="month" id="as-month" style="border:none;font-size:17px;background:transparent;"></div></div>
     <div id="as-summary"></div>
+    <div class="section-title">年間の損益</div>
+    <div class="card" style="padding:6px 14px;"><div id="as-gains"></div></div>
     <div class="section-title">口座・財布の残高</div>
     <div class="card" style="padding:14px;">
       <div id="as-cash"></div>
@@ -1409,8 +1411,21 @@
   function cashRow(name,val){
     return '<div class="as-row" style="display:flex;gap:6px;margin-bottom:8px;"><input class="as-n" style="flex:1;min-width:0;" placeholder="口座名" value="'+escapeHTML(name)+'"><input class="as-v" style="width:120px;text-align:right;" inputmode="numeric" placeholder="円" value="'+val+'"></div>';
   }
+  function renderGains(m){
+    var y=m.slice(0,4), income=0;
+    transactions.forEach(function(t){
+      if(t.type==='income' && t.date.slice(0,4)===y && /配当|分配/.test(catById('income',t.categoryId).name)) income+=t.amount;
+    });
+    var k=Object.keys(assets).sort().filter(function(k){return k.slice(0,4)===y && k<=m && assets[k].holdings.length;}).pop();
+    var capital=k? assets[k].holdings.reduce(function(a,h){return a+h.profit;},0) : 0;
+    asEl('as-gains').innerHTML=
+      line(y+'年 インカムゲイン',yen(income))+
+      line('キャピタルゲイン'+(k?'（'+k+'のCSV）':''), k?signed(capital):'CSV未登録')+
+      line('合計',signed(income+capital));
+  }
   function renderAssets(){
     var m=asEl('as-month').value; if(!m) return;
+    renderGains(m);
     var months=Object.keys(assets).sort();
     var before=months.filter(function(k){return k<m;});
     var prev=before[before.length-1];
